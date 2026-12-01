@@ -196,6 +196,11 @@ footer{font-size:.58rem;gap:10px;letter-spacing:.17em}
 }
 
 </style>
+<style>
+#gift-music-toggle{position:fixed;right:18px;bottom:18px;z-index:1000;border:1px solid rgba(232,183,166,.65);border-radius:50px;background:#a85f62;color:#fff8f1;padding:12px 16px;font:inherit;cursor:pointer;box-shadow:0 6px 20px #0003}
+#gift-music-toggle:focus-visible{outline:3px solid #f1c6aa;outline-offset:3px}
+#gift-music-toggle[hidden]{display:none}
+</style>
 </head>
 <body>
   <div class="snow" aria-hidden="true"></div>
@@ -331,6 +336,7 @@ function displayGift({ main, letter }) {
   field.value = "";
   document.querySelector("main").replaceWith(gift);
   installBouquet();
+  document.dispatchEvent(new Event('gift-unlocked'));
   gift.querySelector("#reveal").focus({ preventScroll: true });
 }
 
@@ -358,6 +364,48 @@ form.addEventListener("submit", async event => {
   }
 });
 
+</script>
+<audio id="gift-music" loop preload="none" src="assets/nuvole-bianche.mp3"></audio>
+<button id="gift-music-toggle" type="button" hidden aria-pressed="false">♪ Activer la musique</button>
+<script>
+(() => {
+  const audio = document.getElementById("gift-music");
+  const toggle = document.getElementById("gift-music-toggle");
+  let generation = 0;
+  const refresh = () => {
+    toggle.textContent = audio.paused ? "♪ Activer la musique" : "♫ Couper la musique";
+    toggle.setAttribute("aria-pressed", String(!audio.paused));
+  };
+  async function start() {
+    const current = ++generation;
+    audio.volume = 0;
+    try {
+      await audio.play();
+      if (current !== generation) return;
+      const beginning = performance.now();
+      function fade(now) {
+        if (current !== generation || audio.paused) return;
+        audio.volume = Math.min(0.2, 0.2 * (now - beginning) / 4000);
+        if (audio.volume < 0.2) requestAnimationFrame(fade);
+      }
+      requestAnimationFrame(fade);
+    } catch (error) {
+      if (error.name === "NotSupportedError") toggle.hidden = true;
+    }
+    refresh();
+  }
+  audio.addEventListener("play", refresh);
+  audio.addEventListener("pause", refresh);
+  audio.addEventListener("error", () => { toggle.hidden = true; });
+  toggle.addEventListener("click", () => {
+    if (audio.paused) start();
+    else { ++generation; audio.pause(); }
+  });
+  document.addEventListener("gift-unlocked", () => {
+    toggle.hidden = false;
+    start();
+  }, { once: true });
+})();
 </script>
 </body>
 </html>
